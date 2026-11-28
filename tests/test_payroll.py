@@ -65,15 +65,27 @@ def test_period_edges_and_per_model_salary():
 
 
 @pytest.mark.parametrize(
-    "text", ["NaN USD", "0 USD", "-100 USD", "100.001 USD", "10 EUR", "100", "5000 RUB"]
+    "text", [
+        "NaN USD", "0 USD", "-100 USD", "100.001 USD", "10 EUR", "5000 RUB",
+        "", "0", "-72$", "Infinity", "1e2", "72 ₽", "72 RUB", "72 EUR",
+        "72$ USD", "$72$", "72 50", "1,234.50", "72.5.0", "72\n50", "1000000001",
+    ]
 )
 def test_bad_advance_amounts(text):
     with pytest.raises(UserError):
         amount_input(text)
 
 
-def test_valid_advance_amount():
-    assert amount_input("1 000,50 usd") == (Decimal("1000.50"), "USD")
+@pytest.mark.parametrize(
+    "text,wanted", [
+        ("72", "72"), ("72$", "72"), ("$72", "72"), ("72 USD", "72"),
+        ("72usd", "72"), ("  $ 72,50  ", "72.50"), ("72.50 $", "72.50"),
+        ("1 000,50 usd", "1000.50"), ("1\u00a0000,50", "1000.50"),
+        ("1\u202f000.50$", "1000.50"), ("0,01", "0.01"), ("100", "100"),
+    ]
+)
+def test_valid_advance_amount(text, wanted):
+    assert amount_input(text) == (Decimal(wanted), "USD")
 
 
 def test_next_week_monday_midnight_and_december_rollover():

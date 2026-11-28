@@ -36,13 +36,17 @@ def money(value):
 
 
 def amount_input(text):
-    match = re.fullmatch(r"\s*([\d., ]+)\s+(USD)\s*", text, re.IGNORECASE)
-    if not match:
-        raise UserError("Введите сумму в долларах, например 100 USD.")
-    amount = decimal(match[1])
+    match = re.fullmatch(
+        r"\s*(\$)?\s*([0-9]+(?:[ \u00a0\u202f][0-9]{3})*(?:[.,][0-9]{1,2})?)\s*(USD|\$)?\s*",
+        text,
+        re.IGNORECASE,
+    )
+    if not match or (match[1] and match[3]):
+        raise UserError("Введите сумму в долларах: 72, 72$ или 72 USD. Копейки можно указать как 72,50.")
+    amount = decimal(match[2].replace("\u202f", " "))
     if amount <= 0 or amount != amount.quantize(Decimal("0.01")):
         raise UserError("Сумма должна быть положительной, максимум два знака после запятой.")
-    return amount, match[2].upper()
+    return amount, "USD"
 
 
 def sheet_date(value):

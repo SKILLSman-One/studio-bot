@@ -714,7 +714,7 @@ class UI:
                 "model",
                 uid,
                 self.snapshot_text(payload)
-                + "\n\nВведите желаемую сумму: 100 USD. /cancel — отмена.",
+                + "\n\n💵 Какую сумму аванса запросить?\nНапишите, например: 72 или 72,50. Сумма в долларах.\n\n/cancel — отмена.",
             )
         elif action == "advanceconfirm":
             state = self.pending.get(key, (None,))

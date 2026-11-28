@@ -209,3 +209,31 @@ async def test_all_menus_and_advance_views_use_only_usd(ui):
     assert ui.payroll.get.return_value.amount(
         "m20", (date(2026, 10, 1), date(2026, 10, 31)), gross=True
     ) == Decimal("1500")
+
+
+@pytest.mark.parametrize("amount", ["72", "72$", "$72", "72 USD", "72,50", "72.50$"])
+async def test_advance_accepts_common_usd_input_and_submits_only_after_confirmation(ui, amount):
+    await click(ui, "advance", 10)
+    await message(ui, amount, 10)
+    draft = ui.pending[("model", 10)]
+    assert draft[0] == "advance_confirm" and draft[3] == "USD"
+    assert not ui.store.all("SELECT * FROM advances")
+    assert "Заявка на 72" in texts(ui)
+    await click(ui, f"advanceconfirm:{draft[1]}", 10)
+    await click(ui, f"advanceconfirm:{draft[1]}", 10)
+    rows = ui.store.all("SELECT * FROM advances")
+    assert len(rows) == 1 and rows[0]["currency"] == "USD"
+    assert Decimal(rows[0]["amount"]) == draft[2]
+
+
+async def test_invalid_amount_can_be_corrected_without_reopening_advance(ui):
+    await click(ui, "advance", 10)
+    for amount in ("72 RUB", "72,501", "0", "-72"):
+        await message(ui, amount, 10)
+        assert ui.pending[("model", 10)][0] == "advance_amount"
+        assert not ui.store.all("SELECT * FROM advances")
+    await message(ui, "72$", 10)
+    assert ui.pending[("model", 10)][0] == "advance_confirm"
+    await click(ui, "home", 10)
+    assert ("model", 10) not in ui.pending
+    assert not ui.store.all("SELECT * FROM advances")

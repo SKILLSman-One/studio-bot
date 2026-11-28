@@ -6,6 +6,7 @@ import os
 import re
 import sys
 import time
+from dataclasses import replace
 
 import requests
 from aiogram import Bot
@@ -185,6 +186,10 @@ def main():
             else:
                 validate_local(settings)
                 with InstanceLock(settings.data / "app.lock"):
+                    if grant := settings.admin_grant():
+                        backup_before_start(
+                            replace(settings, backup_request="before-admin-" + grant[0])
+                        )
                     backup_before_start(settings)
                     export_before_start(settings)
                     asyncio.run(run(settings))

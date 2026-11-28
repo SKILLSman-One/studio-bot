@@ -4,6 +4,8 @@ import hmac
 import secrets
 import time
 
+from .config import UserError
+
 SESSION_SECONDS = 7 * 24 * 60 * 60
 
 
@@ -31,6 +33,35 @@ class AdminAuth:
         self.store, self.settings, self.clock = store, settings, clock
         self.login_lock = asyncio.Lock()
         self._freeze_admin_roster()
+        self._apply_admin_grant()
+
+    def _apply_admin_grant(self):
+        """Explicit owner-only server request; never accept this through Telegram."""
+        request = self.settings.admin_grant()
+        if request is None:
+            return
+        label, uid = request
+        key = "admin_grant:" + label
+        with self.store.db:
+            self.store.db.execute("BEGIN IMMEDIATE")
+            previous = self.store.one("SELECT value FROM runtime_state WHERE key=?", (key,))
+            if previous:
+                if previous["value"] != str(uid):
+                    raise UserError("Метка добавления администратора уже использована для другого ID.")
+                state = "already-applied"
+            else:
+                if not self._config_allows(uid):
+                    raise UserError("Для добавления администратора сначала включите его ID в ADMIN_IDS.")
+                if self.store.is_banned(uid):
+                    raise UserError("Аккаунт заблокирован. Сначала снимите блокировку в админке.")
+                self.store.db.execute("INSERT OR IGNORE INTO admin_members VALUES (?)", (uid,))
+                self.store.db.execute(
+                    "INSERT INTO audit(actor,action,target,created) VALUES (NULL,?,?,?)",
+                    ("server_grant_admin", uid, self.clock()),
+                )
+                self.store.db.execute("INSERT INTO runtime_state VALUES (?,?)", (key, str(uid)))
+                state = "applied"
+        print(f"Admin grant: OK; user_id={uid}; state={state}", flush=True)
 
     def _freeze_admin_roster(self):
         """Seed once from the successful logins already recorded by the previous release."""

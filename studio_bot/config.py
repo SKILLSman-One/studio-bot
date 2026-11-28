@@ -38,6 +38,17 @@ class Settings:
     room_photos: dict[str, list[str]] = field(default_factory=dict)
     backup_request: str = ""
     export_request: str = ""
+    admin_grant_request: str = ""
+
+    def admin_grant(self):
+        if not self.admin_grant_request:
+            return None
+        match = re.fullmatch(
+            r"([A-Za-z0-9_-]{1,48}):([1-9][0-9]{0,18})", self.admin_grant_request
+        )
+        if not match or int(match[2]) > 2**63 - 1:
+            raise UserError("STUDIO_ADMIN_GRANT_REQUEST: укажите уникальную метку и Telegram ID через :.")
+        return match[1], int(match[2])
 
     def photos(self, room):
         paths = []
@@ -89,7 +100,9 @@ class Settings:
                 room_photos=conf.get("room_photos", {}),
                 backup_request=values.get("STUDIO_BACKUP_REQUEST", "") or "",
                 export_request=values.get("STUDIO_EXPORT_REQUEST", "") or "",
+                admin_grant_request=values.get("STUDIO_ADMIN_GRANT_REQUEST", "") or "",
             )
+            settings.admin_grant()
             if settings.payroll_period not in ("monthly", "semimonthly"):
                 raise ValueError()
             _ = settings.zone

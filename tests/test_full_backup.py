@@ -59,6 +59,7 @@ def full_settings(tmp_path):
         admin_ids=(99,),
         backup_request="old-backup",
         export_request="test-full",
+        admin_grant_request="one-off:30",
     )
     yield settings, db
     db.close()
@@ -88,6 +89,7 @@ def test_complete_recovery_contains_exact_data_credentials_and_assets(
         assert env["GOOGLE_APPLICATION_CREDENTIALS"] == "data/google-service-account.json"
         assert env["ADMIN_IDS"] == "99"
         assert env["STUDIO_BACKUP_REQUEST"] == env["STUDIO_EXPORT_REQUEST"] == ""
+        assert env["STUDIO_ADMIN_GRANT_REQUEST"] == ""
         meta = json.loads(archive.read("studio-bot/FULL-BACKUP.json"))
         assert meta["database_integrity"] == "ok" and meta["contains_working_credentials"] is True
         assert not any(

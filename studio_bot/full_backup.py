@@ -101,6 +101,7 @@ def _portable_env(settings):
         "GOOGLE_APPLICATION_CREDENTIALS": "data/google-service-account.json",
         "STUDIO_BACKUP_REQUEST": "",
         "STUDIO_EXPORT_REQUEST": "",
+        "STUDIO_ADMIN_GRANT_REQUEST": "",
     }
     lines = ["# Private recovery configuration; contains working credentials."]
     for key, value in values.items():
